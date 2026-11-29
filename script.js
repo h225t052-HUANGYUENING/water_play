@@ -736,6 +736,7 @@ resetSettings.addEventListener("click", () => {
 
 
 
+
 // 手机重力感应
 
 const gravityButton =
@@ -744,36 +745,31 @@ const gravityButton =
 let sensorEnabled = false;
 let sensorReceived = false;
 
-// 读取手机姿态
+let sensorCount = 0;
+
+
+// 获取手机姿态
+
 function handleOrientation(event) {
 
     if (!sensorEnabled) return;
 
-    // 操作输入框或按钮时，不控制重力方向
-
-if (
-    e.target.matches?.(
-        "input, textarea, button, select"
-    ) ||
-    e.target.isContentEditable
-) {
-    return;
-}
-
-    if (event.beta === null ||
-        event.gamma === null) return;
+    if (!Number.isFinite(event.beta) ||
+        !Number.isFinite(event.gamma)) {
+        return;
+    }
 
     sensorReceived = true;
+    sensorCount++;
 
-    // 将角度转换成弧度
     const beta = event.beta * Math.PI / 180;
     const gamma = event.gamma * Math.PI / 180;
 
-    // 计算屏幕平面内的重力方向
     const gx = Math.sin(gamma) * Math.cos(beta);
     const gy = Math.sin(beta);
 
-    // 根据屏幕旋转方向进行修正
+    // 修正屏幕旋转方向
+
     const angle = (
         screen.orientation?.angle ??
         window.orientation ??
@@ -781,20 +777,32 @@ if (
     ) * Math.PI / 180;
 
     targetGravityX = gravity * (
-        gx * Math.cos(angle)
-        + gy * Math.sin(angle)
+        gx * Math.cos(angle) +
+        gy * Math.sin(angle)
     );
 
     targetGravityY = gravity * (
-        -gx * Math.sin(angle)
-        + gy * Math.cos(angle)
+        -gx * Math.sin(angle) +
+        gy * Math.cos(angle)
     );
+
+    // 显示已取得的数据次数
+
+    if (sensorCount === 1 ||
+        sensorCount % 30 === 0) {
+
+        gravityButton.textContent =
+            "傾きセンサー ON (" + sensorCount + ")";
+    }
 }
 
-// 关闭重力感应
+
+// 关闭传感器
+
 function disableSensor() {
 
     sensorEnabled = false;
+    sensorReceived = false;
 
     window.removeEventListener(
         "deviceorientation",
@@ -810,41 +818,46 @@ function disableSensor() {
     gravityButton.classList.remove("active");
 }
 
-// 开启重力感应
+
+// 开启传感器
+
 async function enableSensor() {
 
     if (!window.isSecureContext) {
 
-        alert("傾きセンサーを使用するにはHTTPS接続が必要です。");
+        alert("HTTPS接続が必要です。");
         return;
     }
 
     if (typeof DeviceOrientationEvent === "undefined") {
 
-        alert("この端末は傾きセンサーに対応していません。");
+        alert("センサーに対応していません。");
         return;
     }
 
     try {
 
-        // iPhone 等设备的权限申请
+        // 与独立测试页面相同的权限申请方式
+
         if (
-            typeof DeviceOrientationEvent.requestPermission
-            === "function"
+            typeof DeviceOrientationEvent
+                .requestPermission === "function"
         ) {
 
-            const permission =
-                await DeviceOrientationEvent.requestPermission();
+            const result =
+                await DeviceOrientationEvent
+                    .requestPermission();
 
-            if (permission !== "granted") {
+            if (result !== "granted") {
 
-                alert("センサーへのアクセスが許可されていません。");
+                alert("Permission: " + result);
                 return;
             }
         }
 
         sensorEnabled = true;
         sensorReceived = false;
+        sensorCount = 0;
 
         window.addEventListener(
             "deviceorientation",
@@ -852,32 +865,21 @@ async function enableSensor() {
         );
 
         gravityButton.textContent =
-            "傾きセンサー ON";
+            "センサー取得中...";
 
         gravityButton.classList.add("active");
-
-        // 检查是否真的收到了传感器数据
-        setTimeout(() => {
-
-            if (sensorEnabled && !sensorReceived) {
-
-                disableSensor();
-
-                alert("センサーのデータを取得できませんでした。");
-            }
-
-        }, 3000);
 
     } catch (error) {
 
         disableSensor();
-        console.error(error);
 
-        alert("センサーを有効にできませんでした。");
+        alert("Sensor Error: " + error.message);
     }
 }
 
+
 // 点击按钮切换状态
+
 gravityButton.addEventListener("click", () => {
 
     if (sensorEnabled) {
@@ -889,6 +891,7 @@ gravityButton.addEventListener("click", () => {
         enableSensor();
     }
 });
+
 
 window.addEventListener("keydown", e => {
 
