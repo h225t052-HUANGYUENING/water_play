@@ -750,30 +750,49 @@ let sensorCount = 0;
 
 // 获取手机姿态
 
+function handleOrientation(event) {
 
-// 计算设备坐标系中的重力
-const gx = Math.sin(gamma) * Math.cos(beta);
-const gy = Math.sin(beta);
+    if (!sensorEnabled) return;
 
-// 优先使用 Safari 的屏幕方向数据
-const screenAngle =
-    typeof window.orientation === "number"
-        ? window.orientation
-        : (screen.orientation?.angle ?? 0);
+    if (!Number.isFinite(event.beta) ||
+        !Number.isFinite(event.gamma)) {
+        return;
+    }
 
-const angle = screenAngle * Math.PI / 180;
+    sensorReceived = true;
+    sensorCount++;
 
-// 转换为屏幕坐标系
-targetGravityX = gravity * (
-    gx * Math.cos(angle) -
-    gy * Math.sin(angle)
-);
+    const beta = event.beta * Math.PI / 180;
+    const gamma = event.gamma * Math.PI / 180;
 
-targetGravityY = gravity * (
-    gx * Math.sin(angle) +
-    gy * Math.cos(angle)
-);
+    const gx = Math.sin(gamma) * Math.cos(beta);
+    const gy = Math.sin(beta);
 
+    // 修正屏幕旋转方向
+
+    const angle = (
+        screen.orientation?.angle ??
+        window.orientation ??
+        0
+    ) * Math.PI / 180;
+
+    targetGravityX = gravity * (
+        gx * Math.cos(angle) +
+        gy * Math.sin(angle)
+    );
+
+    targetGravityY = gravity * (
+        -gx * Math.sin(angle) +
+        gy * Math.cos(angle)
+    );
+
+
+    if (sensorCount === 1) {
+
+    gravityButton.textContent =
+        "傾きセンサー ON";
+}
+}
 
 
 // 关闭传感器
