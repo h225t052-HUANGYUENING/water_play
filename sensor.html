@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>Sensor Test</title>
+
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+            background: #f2f5f7;
+        }
+
+        button {
+            padding: 15px;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        pre {
+            font-size: 16px;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Sensor Test V1</h2>
+
+    <button id="startMotion">
+        Motion Start
+    </button>
+
+    <button id="startOrientation">
+        Orientation Start
+    </button>
+
+    <pre id="motion">Motion: 未取得</pre>
+    <pre id="orientation">Orientation: 未取得</pre>
+
+    <script>
+
+        const motion =
+            document.getElementById("motion");
+
+        const orientation =
+            document.getElementById("orientation");
+
+        let motionCount = 0;
+        let orientationCount = 0;
+
+        function onMotion(e) {
+
+            motionCount++;
+
+            const a = e.accelerationIncludingGravity;
+
+            motion.textContent =
+                "Motion: " + motionCount +
+                "\nx: " + a?.x +
+                "\ny: " + a?.y +
+                "\nz: " + a?.z;
+        }
+
+        function onOrientation(e) {
+
+            orientationCount++;
+
+            orientation.textContent =
+                "Orientation: " + orientationCount +
+                "\nalpha: " + e.alpha +
+                "\nbeta: " + e.beta +
+                "\ngamma: " + e.gamma;
+        }
+
+        document.getElementById("startMotion")
+            .onclick = async () => {
+
+                try {
+
+                    if (
+                        typeof DeviceMotionEvent
+                            .requestPermission === "function"
+                    ) {
+
+                        const result =
+                            await DeviceMotionEvent
+                                .requestPermission();
+
+                        motion.textContent =
+                            "Permission: " + result;
+
+                        if (result !== "granted") return;
+                    }
+
+                    window.addEventListener(
+                        "devicemotion", onMotion
+                    );
+
+                } catch (e) {
+                    motion.textContent = e.message;
+                }
+            };
+
+        document.getElementById("startOrientation")
+            .onclick = async () => {
+
+                try {
+
+                    if (
+                        typeof DeviceOrientationEvent
+                            .requestPermission === "function"
+                    ) {
+
+                        const result =
+                            await DeviceOrientationEvent
+                                .requestPermission();
+
+                        orientation.textContent =
+                            "Permission: " + result;
+
+                        if (result !== "granted") return;
+                    }
+
+                    window.addEventListener(
+                        "deviceorientation", onOrientation
+                    );
+
+                } catch (e) {
+                    orientation.textContent = e.message;
+                }
+            };
+
+    </script>
+
+</body>
+</html>
