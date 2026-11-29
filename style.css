@@ -388,3 +388,19 @@ canvas {
 #randomSettings:active {
     transform: scale(0.98);
 }
+
+.operationHint {
+    margin-top: 15px;
+
+    font-size: 11px;
+    line-height: 1.6;
+
+    text-align: center;
+    color: #57788c;
+    opacity: 0.65;
+}
+
+.guide p + p {
+    margin-top: 5px;
+    font-size: 11px;
+}
